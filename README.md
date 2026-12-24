@@ -1,18 +1,18 @@
 # Does this point belong?
 
-*An old university project, rebuilt. I first wrote it in the spring of 2024, during my master's studies, as an assignment to pass the labs. In 2026 I rewrote and extended it.*
+*An old university project, rebuilt. First written in the spring of 2024, during master's studies, as an assignment to pass the labs. Rewritten and extended in 2026.*
 
-Suppose you have carefully measured more than a hundred wines, all made from two grape varieties. Then someone brings you one more bottle. Is it one of yours, or something else?
+Imagine more than a hundred wines, all made from two grape varieties and carefully measured in a laboratory. Then one more bottle arrives. Is it made from the same grapes, or from something else?
 
-You cannot learn what "something else" looks like, because you have never seen it. All you can do is learn what *usual* looks like, and notice when a new bottle does not fit. The same problem appears when a machine makes a sound it never made before, or when a patient has a disease that was not in the training data. It is called open-set or outlier detection.
+A program cannot learn what "something else" looks like, because there are no examples of it. It can only learn what *usual* looks like, and notice when a new sample does not fit. The same problem appears when a machine makes a sound it never made before, or when a patient has a disease that was not in the training data. It is called open-set or outlier detection.
 
-This project takes twelve methods that try to solve it and tests them on the same three real datasets, under the same rules.
+This project compares twelve methods for this problem on the same three real datasets, under the same rules.
 
 ![Twelve methods judge the same point, one after another](docs/figures/opinions.gif)
 
 *Each method answers one question: does the ? belong? 100% means clearly not, 0% means perfectly usual.*
 
-**How to read the picture.** The white dots are the examples a method has seen. It then colours the whole map: blue valleys are places it considers usual, yellow peaks are places it considers strange. The question mark stands in an empty spot between the dots. Some methods say "nobody has ever been there, so it is strange". Others say "it is right in the middle, so it is fine". Neither is wrong, they just understand *usual* differently.
+**How to read the picture.** The white dots are the examples a method has seen. It then colours the whole map: blue valleys are places it considers usual, yellow peaks are places it considers strange. The question mark stands in an empty spot between the dots. For some methods this spot is strange, because no example lies nearby. For others it is usual, because it lies in the middle of all the examples. Neither answer is wrong: the methods define *usual* in different ways.
 
 <details>
 <summary>In more depth: what exactly is drawn</summary>
@@ -21,29 +21,27 @@ The dots are invented, 220 in two dimensions, so that the answer can be seen. He
 
 </details>
 
-## One number you need: AUROC
+## How the methods are graded: AUROC
 
-Every method gives each point a score: the higher, the stranger. To grade a method, take one unusual point and one usual point at random and ask which of them got the higher score. **AUROC is how often the unusual one wins.**
+Every method gives each point a score: the higher the score, the stranger the point. Now pick one unusual point and one usual point at random. **AUROC is the chance that the unusual one has the higher score.**
 
-- **1.0** means always. The method is perfect.
-- **0.5** means half of the time. You could flip a coin instead.
-- **Below 0.5** means the method is fooled: it finds the unusual points *more* normal than the usual ones.
+- **1.0** means always. The method separates the two groups perfectly.
+- **0.5** means half of the time, which is no better than flipping a coin.
+- **Below 0.5** means that the method is misled: it finds the unusual points *more* normal than the usual ones.
 
-## What I found
+## Results
 
 ### 1. A few bad examples can ruin a good method
 
-In real life nobody hands you perfectly clean data. A few unusual examples slip into the training set, and nobody notices. So I hid some on purpose, one at a time.
+Real training data are rarely perfectly clean. A few unusual examples often slip in unnoticed. This experiment adds them on purpose, one at a time, to see what happens.
 
 ![Ten unusual wines, judged by four methods while more and more of them hide in the training data](docs/figures/hidden.gif)
 
 *Real data: 129 wines, ten of them made from a third variety. Two of the ten are always kept for testing, so at most eight can hide.*
 
-Watch the yellow dots. On the right they are caught, on the left they pass as usual.
-
-- **PCA residual** goes from 0.95 to 0.30. With eight bad examples it is worse than a coin flip, and the very first one already costs it a sixth of its score.
-- **Robust Mahalanobis distance** does not move at all. It was designed for this: it looks for the most compact half of the data and ignores the rest.
-- **Neighbour distance** can go either way. If it looks at the 20th nearest neighbour it barely suffers. If it looks at the 5th, it drops to 0.55. The next picture shows why.
+- **PCA residual** goes from 0.95 to 0.30. With eight bad examples it is worse than flipping a coin, and the first one alone costs it a sixth of its score.
+- **Robust Mahalanobis distance** stays at 0.97. It was designed for such data: it relies on the most compact half of the points, so a few bad ones have little effect.
+- **Neighbour distance** depends on its setting. Measured to the 20th nearest neighbour, it only drops to 0.92. Measured to the 5th, it drops to 0.55. The next section explains why.
 
 <details>
 <summary>In more depth: how this was measured</summary>
@@ -52,29 +50,29 @@ The test folds never change, only the training data do. A larger number of hidde
 
 </details>
 
-### 2. Strange points protect each other
+### 2. Unusual points can hide each other
 
 ![The view of the k-th neighbour distance as k grows](docs/figures/cliff.gif)
 
-*Eight strange points hide together. Ask for fewer than nine neighbours and they vouch for each other.*
+*Eight unusual points sit close together in the training data. With fewer than nine neighbours, they make each other look usual.*
 
-This method asks a simple question: how far away is your k-th nearest neighbour? If the answer is "far", you are strange.
+This method measures the distance from a point to its k-th nearest neighbour in the training data. A short distance means that similar examples are known, so the point looks usual. A long distance means that the point looks strange.
 
-Now put eight strange points close together. A ninth one arrives and looks around: eight neighbours, all very near. It seems to be in good company, so it passes. Only when you ask for the ninth neighbour does the method have to look past the group, and suddenly the distance is large.
+The method fails when several unusual points in the training data lie close together. In the picture there are eight of them. A new unusual point next to them has eight neighbours at a short distance, so for k up to 8 it looks usual. The ninth neighbour already belongs to the usual points far away. From k = 9 on the distance is long, and the new point is caught.
 
-The landscape on the left is invented, but the curve on the right comes from the real wines. Eight are hidden there too, and the score jumps between k = 7 and k = 9. Local Outlier Factor, the other method that looks at neighbours, has the same weakness: with k = 5 it drops to 0.29 on the wines, with k = 20 it reaches 0.89.
+The landscape on the left is invented, but the curve on the right comes from the real wines. Eight unusual wines are hidden there as well, and the score jumps between k = 7 and k = 9. Local Outlier Factor, the other method that looks at neighbours, has the same weakness: with k = 5 it drops to 0.29 on the wines, with k = 20 it reaches 0.89.
 
-### 3. There is no best method, only a best method for your data
+### 3. The best method depends on the data
 
 ![Every unusual point of three datasets, placed by twelve methods](docs/figures/benchmark.png)
 
 *Each yellow dot is one unusual point. Right = caught, left = missed, spread everywhere = guessing.*
 
 - **Wine** (13 chemical measurements per wine) is easy. Almost every method works.
-- **Arrhythmia** (274 measurements per heart recording) is harder. Almost all methods land near 0.8, however different they are. Four of the 66 unusual recordings fool all twelve.
-- **Speech** (400 numbers per recording; the unusual ones have a different accent) defeats everybody. The dots are spread from end to end, which is what guessing looks like.
+- **Arrhythmia** (274 measurements per heart recording) is harder. Almost all methods land near 0.8, however different they are. Four of the 66 unusual recordings look more usual than most to all twelve methods.
+- **Speech** (400 numbers per recording; the unusual ones have a different accent) is too hard for all of them. The dots are spread from end to end, which is what guessing looks like.
 
-The small † means that the method itself warned about its own calculation there, so do not read too much into those two results.
+The small † marks two results that should be read with care, because the calculation ended with a warning.
 
 <details>
 <summary>In more depth: all numbers, on clean and on mixed training data</summary>
@@ -106,11 +104,11 @@ On Arrhythmia, Isolation Forest and ECOD hold up best. On Speech, the slight lea
 
 </details>
 
-### 4. The units of your data matter
+### 4. Units matter
 
-One of the 13 wine measurements is written in hundreds, most of the others in single digits. To a method that measures distance, the big numbers are almost all there is. Usually that is a problem, so you bring everything to the same scale first.
+One of the 13 wine measurements is written in hundreds, most of the others in single digits. A method based on distances then sees almost nothing but the big numbers. This is why all measurements are usually brought to the same scale first.
 
-On Wine something funny happens: without scaling, several methods get *better*. That is luck. The measurement with the big numbers happens to be the one that gives the third variety away.
+On Wine, however, several methods get *better* without scaling. This is a coincidence: the measurement with the big numbers happens to be the one that separates the third variety best.
 
 <details>
 <summary>In more depth: every method with and without scaling</summary>
@@ -121,14 +119,14 @@ That one feature carries 99.5 % of the raw variance and reaches an AUROC of 0.99
 
 </details>
 
-### 5. A great score can have a bad reason
+### 5. A high score can be misleading
 
-At default settings every method fails on Speech. But let Local Outlier Factor look at only two neighbours, and it suddenly reaches 0.86. It would be easy to stop there and celebrate. I looked closer.
+With default settings, every method fails on Speech. With only two neighbours, however, Local Outlier Factor reaches 0.86. This looks like a success, but a closer look shows a problem.
 
-Most usual points in Speech have a twin: a recording that is their closest neighbour, and they are its closest neighbour too. If the twin is in the training data, the point looks normal at once. Unusual points have a twin less often. So the method partly learned to spot a missing twin, not a different accent. When twins are always kept on the same side of the split, 0.86 becomes 0.74.
+Most usual recordings in Speech come in pairs: two recordings that are each other's closest neighbour. If one of them is in the training data, the other one looks usual at once. Unusual recordings come in pairs less often. The method therefore partly detects whether a recording has a partner, and not whether the accent is different. When both recordings of a pair are always kept together, either in training or in testing, the score falls from 0.86 to 0.74.
 
 <details>
-<summary>In more depth: the numbers behind the twins</summary>
+<summary>In more depth: the numbers behind the pairs</summary>
 
 ![AUROC against the number of neighbours](docs/figures/neighbours.png)
 
@@ -149,28 +147,28 @@ The pairs may be recordings of the same person, but the dataset does not say, so
 
 </details>
 
-### What to take from it
+### In short
 
-1. Ask how clean your training data are. If you are not sure, start with a method that expects some dirt.
-2. If strange points may come in groups, look at more neighbours than such a group could have.
-3. Try several simple methods. The most famous one may not be the best one for you.
-4. When a score looks too good, find out why before you trust it.
+1. When the training data may contain errors, a robust method is the safer choice.
+2. When unusual points may come in groups, the number of neighbours should be larger than such a group.
+3. It is worth comparing several methods, because none of them is best everywhere.
+4. A surprisingly high score should be explained before it is trusted.
 
-These are lessons from three small datasets, not laws of nature.
+These conclusions come from three small datasets, so they may not hold everywhere.
 
-## Meet the twelve methods
+## The twelve methods
 
 ![What each method considers usual, on the same invented points](docs/figures/landscapes.png)
 
-*The same dots, seen by all twelve. Some follow the bent shape, some see one big bowl.*
+*The same examples, judged by all twelve methods. Some follow the bent shape of the data, others treat it as one large cloud.*
 
-They fall into five families, and each family has its own idea of *usual*:
+The methods fall into five families. Each one defines a usual point differently:
 
-- **Neighbours:** you are usual if others are close to you.
-- **Covariance:** you are usual if you are near the centre of the cloud, taking its shape into account.
-- **Depth:** you are usual if, from whatever side one looks, there are plenty of points behind you.
-- **Per feature:** you are usual if none of your measurements is extreme, checked one by one.
-- **Boundary:** you are usual if you are hard to separate from the rest.
+- **Neighbours:** known examples lie close to it.
+- **Covariance:** it lies near the centre of the data, taking the shape of the data into account.
+- **Depth:** it lies deep inside the data, with many examples on every side.
+- **Per feature:** none of its measurements is extreme, checked one by one.
+- **Boundary:** it is hard to separate from the known examples.
 
 <details>
 <summary>In more depth: every method, its question and its paper</summary>
@@ -196,9 +194,9 @@ They fall into five families, and each family has its own idea of *usual*:
 
 </details>
 
-## Try it yourself
+## Try it
 
-You need [uv](https://docs.astral.sh/uv/), which installs Python and everything else for you.
+The only requirement is [uv](https://docs.astral.sh/uv/), which installs Python and everything else.
 
 ```bash
 git clone https://github.com/JacobChojnacki/openset
@@ -209,7 +207,7 @@ uv run openset run configs/neighbours.toml   # runs one experiment, about a minu
 uv run openset report                        # redraws every picture and table on this page
 ```
 
-In your own code, every method works the same way:
+In Python, every method is used in the same way:
 
 ```python
 from openset import create
@@ -224,7 +222,7 @@ detector = create("knn", k=20).fit(usual[:60])
 # 2. Choose the threshold on wines it has not seen: aim for about 5 % false alarms.
 detector.calibrate(usual[60:90], false_alarm_rate=0.05)
 
-# 3. Ask about new wines. True means "does not belong".
+# 3. Check new wines. True means "does not belong".
 detector.predict(wine.X[wine.y])
 ```
 
@@ -238,7 +236,7 @@ detectors = [{ name = "knn", k = 20 }, { name = "irw" }]
 
 The main comparison, `configs/benchmark.toml`, takes 15 to 25 minutes on four cores. Nearly all of that is the robust Mahalanobis distance on Speech, about a minute per fit.
 
-## For the technically curious
+## Technical details
 
 <details>
 <summary>How the comparison was kept fair</summary>
@@ -251,7 +249,7 @@ The main comparison, `configs/benchmark.toml`, takes 15 to 25 minutes on four co
 </details>
 
 <details>
-<summary>How the code is built, and how to add your own method</summary>
+<summary>How the code is built, and how to add a method</summary>
 
 ```
 configs/                 one file per experiment
@@ -290,7 +288,7 @@ uv run ruff check .
 <details>
 <summary>What was wrong in the 2024 version</summary>
 
-The lab assignment had LOF, Mahalanobis distance and IRW depth in three notebooks. In 2026 I rewrote the code, added nine methods and fixed three mistakes in the evaluation:
+The lab assignment had LOF, Mahalanobis distance and IRW depth in three notebooks. In 2026 the code was rewritten, nine methods were added, and three mistakes in the evaluation were fixed:
 
 - ROC curves were drawn from yes/no answers instead of scores, which hid most of what the methods knew. LOF on Arrhythmia was reported as 0.65; the same model and split give 0.79 from its scores.
 - The Wine test set held a single unusual wine. Now every point is tested.
