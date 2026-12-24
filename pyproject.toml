@@ -15,6 +15,7 @@ dependencies = [
     "matplotlib>=3.9",
     "numpy>=2.0",
     "pandas>=2.2",
+    "pillow>=11",
     "pydantic>=2.14.4",
     "rich>=15.0.0",
     "scikit-learn>=1.5",
@@ -26,7 +27,7 @@ dependencies = [
 openset = "openset.cli:main"
 
 [project.urls]
-Source = "https://github.com/JacobChojnacki/openset_ml_analysis"
+Source = "https://github.com/JacobChojnacki/openset"
 
 [dependency-groups]
 dev = [

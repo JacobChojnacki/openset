@@ -1,18 +1,37 @@
 # Does this point belong?
 
-Twelve methods that learn what *usual* data look like and then flag what does not fit, compared on three public datasets under one protocol. The methods never see a label. Labels only decide which points go into the training data, and grade the result.
+*An old university project, rebuilt. I first wrote it in the spring of 2024, during my master's studies, as an assignment to pass the labs. In 2026 I rewrote and extended it.*
 
-![What each method considers usual, on synthetic points](docs/figures/landscapes.png)
+Twelve methods learn what *usual* data look like, then flag what does not fit. All of them see the same three public datasets under one protocol. No method ever sees a label: labels only decide which points go into the training data, and grade the result.
 
-*The same synthetic points, judged by every method. White is usual, dark blue is unusual. Methods that look at neighbours follow the bent band; methods that assume one centre call the empty middle usual.*
+![Twelve methods judge the same point, one after another](docs/figures/opinions.gif)
+
+*White points are known and usual. Valleys are what a method finds usual, yellow peaks what it finds strange. Is the empty spot in the middle usual? The methods flatly disagree. (Invented points, so that the answer can be seen.)*
 
 ## What the experiments show
 
-**1. The best method depends on the data, and often there is no best one.** Bold values in the table cannot be told apart from the best of their column.
+### Eight bad examples can turn a good method upside down
 
-![AUROC of twelve methods on three datasets](docs/figures/benchmark.png)
+![Ten unusual wines, judged by four methods while more and more of them hide in the training data](docs/figures/hidden.gif)
 
-*The title of each panel says how many of the points are unusual. Five folds, five repeats, default settings, nothing tuned on these datasets.*
+*Real data: 129 wines, ten of them of a foreign variety. Blue dots stand for the usual wines, lined up from the least to the most strange. Averages over 20 repeats; the table below uses five, so its numbers differ slightly.*
+
+Real training data are rarely clean. Here unusual wines slip in unnoticed, one at a time. The PCA residual falls from 0.95 to 0.30, which is worse than guessing, and a single hidden wine already costs it a sixth of its score. The robust Mahalanobis distance does not move: it was built to ignore a contaminated minority.
+
+### Strange points protect each other
+
+![The view of the k-th neighbour distance as k grows](docs/figures/cliff.gif)
+
+Why does the neighbour distance fail? The hidden wines sit close together, so a new one finds company and looks normal. Only when the method asks for more neighbours than the group has members does the shelter collapse. On the real wines the jump comes at the same place: eight wines are hidden, and the score leaps between k = 7 and k = 9.
+
+### The best method depends on the data
+
+![Every unusual point of three datasets, placed by twelve methods](docs/figures/benchmark.png)
+
+On Wine almost every method works. On Arrhythmia almost all of them land near 0.8, and four of the 66 unusual recordings look more usual than most to all twelve methods. On Speech the dots are spread evenly from end to end, which is what guessing looks like. All settings are defaults; nothing was tuned on these datasets.
+
+<details>
+<summary><b>All numbers: AUROC, trained on clean and on mixed data</b></summary>
 
 <!-- results -->
 | Method | Wine, clean | Wine, mixed | Arrhythmia, clean | Arrhythmia, mixed | Speech, clean | Speech, mixed |
@@ -31,19 +50,25 @@ Twelve methods that learn what *usual* data look like and then flag what does no
 | One-class SVM | **0.96** | 0.69 | **0.80** | 0.77 | 0.47 | 0.47 |
 <!-- /results -->
 
-On Wine, almost every method works. On Arrhythmia, almost all of them land near 0.8, and Isolation Forest and ECOD hold up best. On Speech, almost all of them guess, and the slight lead of the PCA residual is far too small to be useful.
+Bold values cannot be told apart from the best of their column. *Mixed* means that the unusual points of the training folds were left in, unmarked. On Arrhythmia, Isolation Forest and ECOD hold up best. On Speech, the slight lead of the PCA residual is far too small to be useful.
 
-**2. Unusual points hidden in the training data can turn a good method upside down.** On Wine, the PCA residual falls from 0.96 to 0.32, which is worse than guessing, and the neighbour distance falls from 0.97 to 0.57. The robust Mahalanobis distance stays at 0.97: it was built to ignore a contaminated minority.
+</details>
 
-The number of neighbours k shows what goes wrong. The training data hold eight wines of the foreign variety, close to each other. A new one finds enough of them nearby and looks perfectly normal, unless k is clearly larger than eight:
-
-![AUROC against the number of neighbours](docs/figures/neighbours.png)
-
-**3. The units of the features matter, and raw units can win by luck.** In Wine, one feature of 13 carries 99.5 % of the raw variance, because it is measured in the hundreds. That same feature happens to separate the foreign variety almost perfectly (AUROC 0.999 on its own), so several methods look better without scaling. PCA instead treats this feature as the main direction, ignores it, and gets worse. Affine-invariant IRW gives the same answer either way, as designed.
+<details>
+<summary><b>Units matter, and raw units can win by luck</b></summary>
 
 ![AUROC with and without scaling](docs/figures/scaling.png)
 
-**4. A high score can have the wrong reason.** On Speech, nearly every method guesses. LOF with k = 2 reaches 0.86, which looks like a breakthrough. But two thirds of the usual points in Speech come in pairs, each the other's closest neighbour, and LOF partly detects *a point whose partner is missing*. Keeping partners out of the training data costs it about a third of its lead over guessing:
+In Wine, one feature of 13 carries 99.5 % of the raw variance, because it is measured in the hundreds. That same feature happens to separate the foreign variety almost perfectly (AUROC 0.999 on its own), so several methods look better without scaling. PCA instead treats this feature as the main direction, ignores it, and gets worse. Affine-invariant IRW gives the same answer either way, as designed.
+
+</details>
+
+<details>
+<summary><b>A high score can have the wrong reason</b></summary>
+
+![AUROC against the number of neighbours](docs/figures/neighbours.png)
+
+On Speech, nearly every method guesses. LOF with k = 2 reaches 0.86, which looks like a breakthrough. But two thirds of the usual points in Speech come in pairs, each the other's closest neighbour, and LOF partly detects *a point whose partner is missing*. Keeping partners out of the training data costs it about a third of its lead over guessing:
 
 <!-- pairs -->
 | Method | Partner may be in training | Partner kept out | Difference (95 % interval) |
@@ -58,7 +83,13 @@ The number of neighbours k shows what goes wrong. The training data hold eight w
 
 The pairs may be recordings of the same person, but the dataset does not say, so this stays a guess. k = 2 was also noticed after seeing the results, so 0.86 is not a fair estimate for new data.
 
-## Methods
+</details>
+
+## The twelve methods
+
+![What each method considers usual, on the same invented points](docs/figures/landscapes.png)
+
+*Methods that look at neighbours follow the bent band. Methods that assume one centre call the empty middle usual.*
 
 <!-- methods -->
 | Family | Method | Name | The question it asks | Paper |  |
@@ -84,15 +115,15 @@ All of them assume a single group of known data without class labels, which is t
 You need [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/JacobChojnacki/openset_ml_analysis
-cd openset_ml_analysis
+git clone https://github.com/JacobChojnacki/openset
+cd openset
 uv sync
 uv run openset download                      # fetches three datasets, verifies their checksums
 uv run openset run configs/neighbours.toml   # about a minute
-uv run openset report                        # redraws the figures and tables on this page
+uv run openset report                        # redraws every picture and table on this page
 ```
 
-The main comparison, `configs/benchmark.toml`, takes about 15 minutes on four cores. Nearly all of that is the robust Mahalanobis distance on Speech, about a minute per fit.
+The main comparison, `configs/benchmark.toml`, takes 15 to 25 minutes on four cores. Nearly all of that is the robust Mahalanobis distance on Speech, about a minute per fit.
 
 In Python, every method works the same way:
 
@@ -125,7 +156,7 @@ src/openset/
   detectors/             one interface, one registry, twelve methods
   data/                  download, checksum, load
   experiments/           config, splits, parallel runner, metrics
-  reporting/             figures and tables, always drawn from results/*.csv
+  reporting/             figures, films and tables, always drawn from results/*.csv
 results/                 result tables behind this page
 tests/
 ```
@@ -160,7 +191,7 @@ uv run ruff check .
 
 ## Since 2024
 
-This started in 2024 as a university lab project with LOF, Mahalanobis distance and IRW depth in three notebooks. In 2026 the code was rewritten, nine methods were added, and three flaws in the evaluation were fixed:
+The 2024 lab assignment had LOF, Mahalanobis distance and IRW depth in three notebooks. In 2026 the code was rewritten, nine methods were added, and three flaws in the evaluation were fixed:
 
 - ROC curves were drawn from yes/no answers instead of scores, which hid most of what the methods knew. LOF on Arrhythmia was reported as 0.65; the same model and split give 0.79 from its scores.
 - The Wine test set held a single unusual wine. Now every point is tested.
@@ -171,3 +202,5 @@ The old notebooks are in the git history.
 ## Data
 
 The datasets come from [ODDS](https://odds.cs.stonybrook.edu/): [Wine](https://odds.cs.stonybrook.edu/wine-dataset/), [Arrhythmia](https://odds.cs.stonybrook.edu/arrhythmia-dataset/) and [Speech](https://odds.cs.stonybrook.edu/speech-dataset/). They are downloaded from public mirrors ([ADBench](https://github.com/Minqi824/ADBench), [PyOD](https://github.com/yzhao062/pyod)) and are not part of this repository.
+
+The typeface in the figures is [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), under the SIL Open Font License.

@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, replace
 from inspect import signature
 from itertools import product
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -36,6 +37,7 @@ class Condition:
     training: Training
     scaling: Scaling
     splitting: Splitting
+    hidden: int | None
     detector: DetectorSpec
 
     def is_peer_of(self, other: Condition) -> bool:
@@ -77,10 +79,18 @@ class Row:
     n_unusual: int
     fit_seconds: float
     fits_with_warning: float
+    hidden: int | None = None
     contrast: str | None = None
     gap: float | None = None
     gap_low: float | None = None
     gap_high: float | None = None
+
+
+class Results(NamedTuple):
+    table: pd.DataFrame
+    """One graded row per condition."""
+    points: pd.DataFrame
+    """The placement of every unusual point under every condition."""
 
 
 def build(spec: DetectorSpec, seed: int) -> Detector:
@@ -92,7 +102,7 @@ def build(spec: DetectorSpec, seed: int) -> Detector:
 def run_task(dataset: Dataset, task: Task) -> tuple[Task, FoldResult]:
     """Fit on one training part, grade on the matching test fold."""
     condition, (train, test) = task.condition, task.split
-    X_train = dataset.X[training_rows(dataset, train, condition.training)]
+    X_train = dataset.X[training_rows(dataset, train, condition.training, condition.hidden, task.seed)]
     X_test = dataset.X[test]
     if condition.scaling is Scaling.STANDARD:
         scaler = StandardScaler().fit(X_train)  # learned on training data only
@@ -133,6 +143,7 @@ def plan(experiment: Experiment, datasets: Mapping[str, Dataset]) -> list[Task]:
             experiment.training,
             experiment.scaling,
             experiment.splitting,
+            experiment.hidden or (None,),
             experiment.detectors,
         )
     ]
@@ -149,8 +160,8 @@ def run(
     data_root: Path = DEFAULT_ROOT,
     jobs: int = -1,
     on_progress: OnProgress | None = None,
-) -> pd.DataFrame:
-    """Return one graded row per condition."""
+) -> Results:
+    """Fit every detector on every split and grade it."""
     datasets = {name: load(name, data_root) for name in experiment.datasets}
     tasks = plan(experiment, datasets)
 
@@ -167,7 +178,15 @@ def run(
             on_progress(done, len(tasks))
 
     rows = [_grade(experiment, datasets[c.dataset], c, folds, placed) for c, folds in grouped.items()]
-    return pd.DataFrame([asdict(row) for row in rows]).dropna(axis="columns", how="all")
+    table = pd.DataFrame([asdict(row) for row in rows]).dropna(axis="columns", how="all")
+    points = [_points(c, datasets[c.dataset], p) for c, p in placed.items()]
+    return Results(table, pd.concat(points, ignore_index=True).dropna(axis="columns", how="all"))
+
+
+def _points(condition: Condition, dataset: Dataset, placed: Placements) -> pd.DataFrame:
+    rows = np.flatnonzero(dataset.y)
+    cell = asdict(condition) | {"detector": condition.detector.label}
+    return pd.DataFrame(cell | {"point": rows, "placement": placed[rows]})
 
 
 def _grade(
@@ -196,6 +215,7 @@ def _grade(
         n_unusual=int(y.sum()),
         fit_seconds=float(np.median([fold.fit_seconds for fold in folds])),
         fits_with_warning=float(np.mean([fold.warned for fold in folds])),
+        hidden=condition.hidden,
     )
     if experiment.contrast is None:
         return row

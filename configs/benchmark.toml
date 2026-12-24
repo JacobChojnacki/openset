@@ -2,6 +2,7 @@
 datasets = ["wine", "arrhythmia", "speech"]
 training = ["clean", "mixed"]
 contrast = "training"
+save_points = true
 folds = 5
 repeats = 5
 

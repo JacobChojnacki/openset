@@ -38,6 +38,17 @@ def split(dataset: Dataset, how: Splitting, folds: int, seed: int) -> list[Split
     return [Split(train, test) for train, test in parts]
 
 
-def training_rows(dataset: Dataset, rows: Rows, training: Training) -> Rows:
-    """Drop the unusual points, unless the experiment is about not knowing which they are."""
-    return rows[~dataset.y[rows]] if training is Training.CLEAN else rows
+def training_rows(
+    dataset: Dataset, rows: Rows, training: Training, hidden: int | None = None, seed: int = 0
+) -> Rows:
+    """Drop the unusual points, unless the experiment is about not knowing which they are.
+
+    ``hidden`` keeps only that many of them, chosen at random. With the same seed, a larger number
+    adds points and never swaps them, so that two results differ only in what was added.
+    """
+    if training is Training.CLEAN:
+        return rows[~dataset.y[rows]]
+    if hidden is None:
+        return rows
+    order = np.random.default_rng(seed).permutation(rows[dataset.y[rows]])
+    return rows[~np.isin(rows, order[hidden:])]

@@ -1,3 +1,4 @@
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +30,7 @@ def test_shipped_configs_are_valid(path):
         {"training": ["dirty"]},
         {"fold": 5},
         {"contrast": "scaling"},
+        {"hidden": [1]},
     ],
     ids=str,
 )
@@ -66,9 +68,18 @@ def test_clean_training_holds_no_unusual_points(toy):
     assert toy.y[training_rows(toy, train, Training.MIXED)].any()
 
 
+def test_hidden_points_are_added_and_never_swapped(toy):
+    train = split(toy, Splitting.RANDOM, folds=5, seed=0)[0].train
+    grown = [set(training_rows(toy, train, Training.MIXED, hidden, seed=3)) for hidden in range(9)]
+    assert [int(toy.y[list(rows)].sum()) for rows in grown] == list(range(9))
+    assert all(fewer < more for fewer, more in pairwise(grown))
+    assert grown[0] == set(training_rows(toy, train, Training.CLEAN))
+    assert grown[8] == set(training_rows(toy, train, Training.MIXED))
+
+
 def _task(dataset, spec):
     part = split(dataset, Splitting.RANDOM, folds=5, seed=0)[0]
-    condition = runner.Condition("toy", Training.CLEAN, Scaling.STANDARD, Splitting.RANDOM, spec)
+    condition = runner.Condition("toy", Training.CLEAN, Scaling.STANDARD, Splitting.RANDOM, None, spec)
     return runner.Task(condition, part, seed=0)
 
 
@@ -114,7 +125,7 @@ def test_run_grades_every_condition(toy, monkeypatch):
         contrast=Factor.TRAINING,
     )
     progress = []
-    table = runner.run(experiment, jobs=1, on_progress=lambda *step: progress.append(step))
+    table, points = runner.run(experiment, jobs=1, on_progress=lambda *step: progress.append(step))
     assert progress[-1] == (40, 40)
     assert len(table) == 4
     assert table.auroc.between(0.9, 1).all()
@@ -122,3 +133,5 @@ def test_run_grades_every_condition(toy, monkeypatch):
     clean, mixed = (table[table.training == t].set_index("detector").auroc for t in Training)
     gaps = table[table.training == Training.CLEAN].set_index("detector").gap
     np.testing.assert_allclose(gaps, clean - mixed)
+    means = points.groupby(["detector", "training"]).placement.mean()
+    np.testing.assert_allclose(means["knn"][Training.CLEAN], clean["knn"])

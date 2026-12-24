@@ -59,10 +59,14 @@ class Experiment(BaseModel):
     training: NonEmpty[Training] = (Training.CLEAN,)
     scaling: NonEmpty[Scaling] = (Scaling.STANDARD,)
     splitting: NonEmpty[Splitting] = (Splitting.RANDOM,)
+    hidden: tuple[NonNegativeInt, ...] = ()
+    """Numbers of unusual points to hide in the training data. Empty means all there are."""
     folds: Annotated[int, Field(ge=2)] = 5
     repeats: PositiveInt = 5
     seed: NonNegativeInt = 0
     contrast: Factor | None = None
+    save_points: bool = False
+    """Also write the placement of every unusual point, not only their mean."""
 
     @field_validator("datasets")
     @classmethod
@@ -76,6 +80,8 @@ class Experiment(BaseModel):
         labels = [spec.label for spec in self.detectors]
         if len(set(labels)) != len(labels):
             raise ValueError("the same detector is listed twice")
+        if self.hidden and self.training != (Training.MIXED,):
+            raise ValueError("points can only be hidden in mixed training data")
         if self.contrast is not None and len(getattr(self, self.contrast)) != 2:
             raise ValueError(f"a contrast over {self.contrast} needs exactly two values")
         return self

@@ -55,8 +55,10 @@ def run(
         for experiment in experiments:
             bar = progress.add_task(experiment.name, total=None)
 
-            table = run_experiment(experiment, data, jobs, partial(_advance, progress, bar))
+            table, points = run_experiment(experiment, data, jobs, partial(_advance, progress, bar))
             table.to_csv(results / f"{experiment.name}.csv", index=False, float_format="%.4f")
+            if experiment.save_points:
+                points.to_csv(results / f"{experiment.name}-points.csv", index=False, float_format="%.4f")
 
 
 @app.command()
@@ -64,11 +66,12 @@ def report(
     results: ResultRoot = Path("results"),
     figures: Annotated[Path, typer.Option(help="Folder for the figures.")] = Path("docs/figures"),
     readme: Annotated[Path, typer.Option(help="File whose tables are refilled.")] = Path("README.md"),
+    films: Annotated[bool, typer.Option(help="Also draw the GIFs, about a minute.")] = True,
 ) -> None:
     """Redraw the figures and refill the tables in the README from the result tables."""
     from openset.reporting import write_report
 
-    for path in write_report(results, figures, readme):
+    for path in write_report(results, figures, readme, films):
         console.print(f"wrote {path}")
 
 

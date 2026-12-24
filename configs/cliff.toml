@@ -1,0 +1,25 @@
+# A close look at Wine: the eight unusual wines hidden in the training data shield each other until
+# the number of neighbours k outgrows the group.
+datasets = ["wine"]
+training = ["clean", "mixed"]
+folds = 5
+repeats = 20
+
+detectors = [
+    { name = "knn", k = 1 },
+    { name = "knn", k = 2 },
+    { name = "knn", k = 3 },
+    { name = "knn", k = 4 },
+    { name = "knn", k = 5 },
+    { name = "knn", k = 6 },
+    { name = "knn", k = 7 },
+    { name = "knn", k = 8 },
+    { name = "knn", k = 9 },
+    { name = "knn", k = 10 },
+    { name = "knn", k = 11 },
+    { name = "knn", k = 12 },
+    { name = "knn", k = 13 },
+    { name = "knn", k = 14 },
+    { name = "knn", k = 15 },
+    { name = "knn", k = 16 },
+]

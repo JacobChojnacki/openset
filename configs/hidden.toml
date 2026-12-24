@@ -1,0 +1,23 @@
+# How many unusual wines does it take to spoil the training data? Every training fold of Wine holds
+# eight of them. Here they are let in one at a time; the test folds stay the same.
+datasets = ["wine"]
+training = ["mixed"]
+hidden = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+folds = 5
+repeats = 20
+save_points = true
+
+detectors = [
+    { name = "lof" },
+    { name = "knn" },
+    { name = "mcd" },
+    { name = "ledoit-wolf" },
+    { name = "pca" },
+    { name = "irw" },
+    { name = "ai-irw" },
+    { name = "halfspace" },
+    { name = "projection" },
+    { name = "ecod" },
+    { name = "iforest" },
+    { name = "ocsvm" },
+]
