@@ -40,7 +40,7 @@ class RobustMahalanobis(Detector):
     About(
         title="Mahalanobis, shrinkage",
         family=Family.COVARIANCE,
-        idea="The same distance, with a covariance that stays stable when features outnumber samples.",
+        idea="How far from the centre, with a spread that stays stable when features outnumber samples?",
         paper="Ledoit and Wolf, 2004",
         url="https://doi.org/10.1016/S0047-259X%2803%2900096-4",
         since=2026,
@@ -61,8 +61,8 @@ class ShrinkageMahalanobis(Detector):
         title="PCA residual",
         family=Family.COVARIANCE,
         idea="How much of the point is lost when it is redrawn from the main directions of the data?",
-        paper="Shyu et al., 2003",
-        url="https://homepages.laas.fr/owe/METROSEC/DOC/FDM03.pdf",
+        paper="Jackson and Mudholkar, 1979",
+        url="https://doi.org/10.1080/00401706.1979.10489779",
         since=2026,
     ),
 )

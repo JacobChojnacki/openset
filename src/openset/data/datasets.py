@@ -1,8 +1,9 @@
 """Where each dataset comes from, and how it is loaded.
 
-The three datasets were published by ODDS (https://odds.cs.stonybrook.edu/). They state no licence,
-so they are not stored in this repository. Each file is fetched from a public mirror at a fixed
-commit, and its checksum guarantees that everyone runs on the same numbers.
+The three datasets were prepared by ODDS (https://odds.cs.stonybrook.edu/), which states no licence,
+so they are not stored in this repository. The README credits the original sources. Each file is
+fetched from a public mirror at a fixed commit, and its checksum guarantees that everyone runs on the
+same numbers.
 """
 
 from __future__ import annotations

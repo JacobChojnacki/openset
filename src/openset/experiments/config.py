@@ -80,6 +80,8 @@ class Experiment(BaseModel):
         labels = [spec.label for spec in self.detectors]
         if len(set(labels)) != len(labels):
             raise ValueError("the same detector is listed twice")
+        if len(set(self.hidden)) != len(self.hidden):
+            raise ValueError("the same number of hidden points is listed twice")
         if self.hidden and self.training != (Training.MIXED,):
             raise ValueError("points can only be hidden in mixed training data")
         if self.contrast is not None and len(getattr(self, self.contrast)) != 2:

@@ -50,5 +50,7 @@ def training_rows(
         return rows[~dataset.y[rows]]
     if hidden is None:
         return rows
+    if hidden > (available := int(dataset.y[rows].sum())):
+        raise ValueError(f"cannot hide {hidden} unusual points in {dataset.name}: a fold has {available}")
     order = np.random.default_rng(seed).permutation(rows[dataset.y[rows]])
     return rows[~np.isin(rows, order[hidden:])]

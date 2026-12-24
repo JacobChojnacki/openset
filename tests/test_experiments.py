@@ -31,6 +31,7 @@ def test_shipped_configs_are_valid(path):
         {"fold": 5},
         {"contrast": "scaling"},
         {"hidden": [1]},
+        {"training": ["mixed"], "hidden": [1, 1]},
     ],
     ids=str,
 )
@@ -75,6 +76,12 @@ def test_hidden_points_are_added_and_never_swapped(toy):
     assert all(fewer < more for fewer, more in pairwise(grown))
     assert grown[0] == set(training_rows(toy, train, Training.CLEAN))
     assert grown[8] == set(training_rows(toy, train, Training.MIXED))
+
+
+def test_more_hidden_points_than_there_are_is_an_error(toy):
+    train = split(toy, Splitting.RANDOM, folds=5, seed=0)[0].train
+    with pytest.raises(ValueError, match="cannot hide 9 unusual points in toy: a fold has 8"):
+        training_rows(toy, train, Training.MIXED, hidden=9)
 
 
 def _task(dataset, spec):

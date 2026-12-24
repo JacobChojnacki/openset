@@ -49,7 +49,9 @@ class LOF(SklearnDetector):
 )
 @dataclass(config=STRICT)
 class KNN(Detector):
-    k: PositiveInt = 5
+    """Starts from the same number of neighbours as LOF, so that the two are compared like with like."""
+
+    k: PositiveInt = 20
     p: Annotated[float, Field(ge=1)] = 2
 
     @property
