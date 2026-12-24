@@ -1,0 +1,22 @@
+# Does it matter whether every feature is brought to the same scale first?
+# The robust Mahalanobis distance is left out: rescaling a feature does not change it by design.
+datasets = ["wine", "arrhythmia", "speech"]
+training = ["clean"]
+scaling = ["standard", "none"]
+contrast = "scaling"
+folds = 5
+repeats = 5
+
+detectors = [
+    { name = "lof" },
+    { name = "knn" },
+    { name = "ledoit-wolf" },
+    { name = "pca" },
+    { name = "irw" },
+    { name = "ai-irw" },
+    { name = "halfspace" },
+    { name = "projection" },
+    { name = "ecod" },
+    { name = "iforest" },
+    { name = "ocsvm" },
+]

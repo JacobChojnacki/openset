@@ -1,0 +1,17 @@
+# In Speech, most usual points have one other point that is much closer than any other. With random
+# folds that partner usually sits in the training data. What happens when it may not?
+datasets = ["speech"]
+training = ["clean"]
+splitting = ["random", "paired"]
+contrast = "splitting"
+folds = 5
+repeats = 5
+
+detectors = [
+    { name = "lof", k = 2 },
+    { name = "lof", k = 5 },
+    { name = "lof", k = 20 },
+    { name = "knn", k = 2 },
+    { name = "knn", k = 5 },
+    { name = "pca" },
+]

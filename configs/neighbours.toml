@@ -1,0 +1,21 @@
+# How much do the two neighbour methods depend on the number of neighbours k?
+# This shows sensitivity. It is not used to pick a k for the main comparison.
+datasets = ["wine", "arrhythmia", "speech"]
+training = ["clean", "mixed"]
+folds = 5
+repeats = 5
+
+detectors = [
+    { name = "lof", k = 2 },
+    { name = "lof", k = 5 },
+    { name = "lof", k = 10 },
+    { name = "lof", k = 20 },
+    { name = "lof", k = 40 },
+    { name = "lof", k = 80 },
+    { name = "knn", k = 2 },
+    { name = "knn", k = 5 },
+    { name = "knn", k = 10 },
+    { name = "knn", k = 20 },
+    { name = "knn", k = 40 },
+    { name = "knn", k = 80 },
+]

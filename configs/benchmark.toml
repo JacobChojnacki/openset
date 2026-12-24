@@ -1,0 +1,21 @@
+# The main comparison. Every method keeps its default settings: nothing was tuned on these datasets.
+datasets = ["wine", "arrhythmia", "speech"]
+training = ["clean", "mixed"]
+contrast = "training"
+folds = 5
+repeats = 5
+
+detectors = [
+    { name = "lof" },
+    { name = "knn" },
+    { name = "mcd" },
+    { name = "ledoit-wolf" },
+    { name = "pca" },
+    { name = "irw" },
+    { name = "ai-irw" },
+    { name = "halfspace" },
+    { name = "projection" },
+    { name = "ecod" },
+    { name = "iforest" },
+    { name = "ocsvm" },
+]

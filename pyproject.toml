@@ -1,78 +1,64 @@
 [build-system]
-requires = ["setuptools", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
 name = "openset"
-version = "0.0.1"
-description = "Codebase for anomaly detection subject"
-requires-python = ">= 3.8, <= 3.12"
+version = "1.0.0"
+description = "Twelve ways to notice that a data point does not belong, compared under one protocol"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Jakub Chojnacki" }]
+keywords = ["open-set", "novelty detection", "outlier detection", "data depth", "benchmark"]
 dependencies = [
-    "torch ~= 2.1",
-    "pytorch-lightning ~= 2.1",
-    "torchmetrics ~= 1.2",
-    "scipy ~= 1.10",
-    "numpy ~= 1.24",
-    "adtk ~= 0.6.2",
-    "statsmodels ~= 0.14.1",
-    "pmdarima ~= 2.0.4",
-    "graphviz ~= 0.20.1",
-    "pyod ~= 1.1.3",
-    "requests ~= 2.31.0",
-    "scikit-learn",
-    "fasttext",
-    "h5py"
+    "joblib>=1.4",
+    "matplotlib>=3.9",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pydantic>=2.14.4",
+    "rich>=15.0.0",
+    "scikit-learn>=1.5",
+    "scipy>=1.13",
+    "typer>=0.29.5",
 ]
+
+[project.scripts]
+openset = "openset.cli:main"
+
 [project.urls]
-"Source" = "https://github.com/JacobChojnacki"
+Source = "https://github.com/JacobChojnacki/openset_ml_analysis"
 
-
-[project.optional-dependencies]
-jupyter = [
-    "jupyterlab~=3.6",
-    "pandas ~= 2.0",
-    "matplotlib ~= 3.7",
-    "seaborn ~= 0.12",
-    "plotly ~= 5.14",
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pandas-stubs>=3.1.2.261202",
+    "pre-commit>=4.0",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.9",
+    "scipy-stubs>=1.17.1.5",
 ]
-lint = ["ruff ~= 0.1", "pre-commit ~= 2.20"]
-test = [
-    "pytest ~= 7.1",
-    "pytest-cases ~= 3.6",
-    "pytest-cov ~= 3.0",
-    "pytest-xdist ~= 2.5",
-    "pytest-sugar ~= 0.9",
-]
-dev = ["openset[jupyter, lint, test]"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/openset"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
 
 [tool.ruff]
-select = [
-    "E", # pycodestyle errors
-    "W", # pycodestyle warnings
-    "F", # pyflakes
-    "I", # isort
-    "C", # flake8-comprehensions
-    "B", # flake8-bugbear
-    # "UP",  # pyupgrade
-]
-line-length = 120
-ignore = [
-    # "E501", # line too long, handled by black
-    "B008", # do not perform function calls in argument defaults
-    "C901", # too complex
-    "W191", # indentation contains tabs
-]
-extend-exclude = [".venv/", "build/", "dist/", "docs/"]
+line-length = 110
+src = ["src", "tests"]
 
-[tool.ruff.format]
-quote-style = "single"
-indent-style = "space"
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "UP", "SIM", "NPY", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"] # typographic characters in prose are intended
 
-[tool.ruff.lint.isort]
-order-by-type = true
-lines-between-types = 1
-combine-as-imports = true
-# known_first_party = "common"
+[tool.mypy]
+strict = true
+packages = ["openset"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["joblib.*", "sklearn.*"] # these two ship no type information
+ignore_missing_imports = true
