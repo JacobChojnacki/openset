@@ -8,6 +8,8 @@ version = "1.0.0"
 description = "Twelve ways to notice that a data point does not belong, compared under one protocol"
 readme = "README.md"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "src/openset/reporting/fonts/OFL.txt"]
 authors = [{ name = "Jakub Chojnacki" }]
 keywords = ["open-set", "novelty detection", "outlier detection", "data depth", "benchmark"]
 dependencies = [
