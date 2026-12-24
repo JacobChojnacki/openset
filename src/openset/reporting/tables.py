@@ -10,6 +10,9 @@ from openset.data import DATASETS
 from openset.detectors import about, available
 from openset.types import Training
 
+WARNED = "†"
+"""Stands next to a result whose fits ended with a warning, so that it is not read as a clean win."""
+
 
 def fill(text: str, name: str, table: str) -> str:
     """Replace what stands between ``<!-- name -->`` and ``<!-- /name -->``."""
@@ -35,17 +38,22 @@ def methods() -> str:
 
 
 def results(table: pd.DataFrame) -> str:
-    """AUROC per method, bold where the data cannot tell it apart from the best of its column."""
+    """AUROC per method, bold where the data cannot tell it apart from the best of its column.
+
+    A result whose fits ended with a warning gets a mark and is never bold.
+    """
     kinds = list(Training)
     keys = zip(table.detector, table.dataset, table.training, strict=True)
-    cells = dict(zip(keys, zip(table.auroc, table.tied_with_best, strict=True), strict=True))
+    bold = table.tied_with_best & (table.fits_with_warning == 0)
+    cells = dict(zip(keys, zip(table.auroc, bold, table.fits_with_warning, strict=True), strict=True))
     rows = []
     for name in available():
         row = [about(name).title]
         for dataset in DATASETS:
             for kind in kinds:
-                value, tied = cells[name, dataset, kind]
-                row.append(f"**{value:.2f}**" if tied else f"{value:.2f}")
+                value, best, warned = cells[name, dataset, kind]
+                text = f"{value:.2f}"
+                row.append(f"**{text}**" if best else f"{text} {WARNED}" if warned else text)
         rows.append(row)
     header = ["Method", *(f"{source.title}, {kind}" for source in DATASETS.values() for kind in kinds)]
     return _markdown(header, rows, "l" + "c" * (len(header) - 1))

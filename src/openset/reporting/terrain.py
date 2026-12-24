@@ -100,10 +100,10 @@ class Terrain:
         x, y = screen[1]
         ax.plot(screen[:, 0], screen[:, 1], color=STAGE, lw=3.4, zorder=4, solid_capstyle="round")
         ax.plot(screen[:, 0], screen[:, 1], color=INK, lw=1.6, zorder=4, solid_capstyle="round")
-        for size, alpha in ((34, 0.10), (24, 0.16)):
+        for size, alpha in ((44, 0.10), (32, 0.16)):
             ax.plot(x, y, "o", ms=size, color=UNUSUAL, mew=0, alpha=alpha, zorder=5)
-        ax.plot(x, y, "o", ms=14, color=UNUSUAL, mec=STAGE, mew=1.4, zorder=5)
-        ax.text(x, y, "?", ha="center", va="center_baseline", fontsize=9, color=STAGE, zorder=6)
+        ax.plot(x, y, "o", ms=20, color=UNUSUAL, mec=STAGE, mew=1.4, zorder=5)
+        ax.text(x, y, "?", ha="center", va="center_baseline", fontsize=13, color=STAGE, zorder=6)
 
     def _visible(self, camera: Camera, spots: Matrix) -> np.ndarray[tuple[int], np.dtype[np.bool_]]:
         """Walk from each spot towards the eye and look for ground above the path."""

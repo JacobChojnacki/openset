@@ -16,9 +16,10 @@ from matplotlib.lines import Line2D
 
 from openset.data import DATASETS
 from openset.detectors import about, available, create
+from openset.reporting import tables
 from openset.reporting.synthetic import OPTIONS_2D, band_and_group
 from openset.reporting.terrain import Camera, Terrain
-from openset.reporting.theme import INK, MUTED, PANEL, SEMIBOLD, UNUSUAL, USUAL, Look, styled
+from openset.reporting.theme import INK, MUTED, PANEL, SEMIBOLD, UNUSUAL, USUAL, WIDTH, Look, styled
 from openset.types import Factor, Scaling, Training
 
 GLOW = ((7.0, 0.10), (4.0, 0.16), (1.9, 0.95))
@@ -29,28 +30,29 @@ GLOW = ((7.0, 0.10), (4.0, 0.16), (1.9, 0.95))
 def landscapes() -> Figure:
     """What each method considers usual, on invented points that can be seen at a glance."""
     known, camera = band_and_group(), Camera(turn=25, tilt=42)
-    figure, axes = plt.subplots(3, 4, figsize=(9.6, 6.3))
-    figure.subplots_adjust(left=0.01, right=0.99, bottom=0.0, top=0.95, wspace=0.04, hspace=0.06)
+    figure, axes = plt.subplots(4, 3, figsize=(WIDTH, 7.6))
+    figure.subplots_adjust(left=0.01, right=0.99, bottom=0.0, top=0.965, wspace=0.03, hspace=0.08)
     for ax, name in zip(axes.flat, available(), strict=True):
         detector = create(name, **OPTIONS_2D.get(name, {})).fit(known)
         terrain = Terrain.of(detector, known)
         terrain.draw(ax, camera)
         terrain.scatter(ax, camera, known, INK, 2.2)
-        ax.set_title(about(name).title, family=SEMIBOLD, fontsize=9.5, loc="center", y=0.94)
+        ax.set_title(about(name).title, family=SEMIBOLD, fontsize=11.5, loc="center", y=0.94)
         ax.set(xlim=(-4.3, 4.3), ylim=(-2.6, 3.6), aspect="equal")
         ax.axis("off")
     return figure
 
 
 def _panels(height: float) -> tuple[Figure, list[Axes]]:
-    figure, axes = plt.subplots(1, len(DATASETS), figsize=(9.6, height), layout="constrained", sharey=True)
+    figure, axes = plt.subplots(1, len(DATASETS), figsize=(WIDTH, height), layout="constrained", sharey=True)
     return figure, list(axes)
 
 
 def _title(ax: Axes, table: pd.DataFrame, name: str) -> None:
     first = table[table.dataset == name].iloc[0]
-    text = f"{DATASETS[name].title}: {first.n_unusual} unusual of {first.n_usual + first.n_unusual}"
-    ax.set_title(text, family=SEMIBOLD, fontsize=10.5, pad=10)
+    text = f"{first.n_unusual} of {first.n_usual + first.n_unusual} unusual"
+    ax.set_title(DATASETS[name].title, family=SEMIBOLD, fontsize=13, pad=22)
+    ax.annotate(text, (0, 1), (0, 5), "axes fraction", "offset points", color=MUTED, va="bottom")
 
 
 def _method_axis(ax: Axes, names: list[str]) -> None:
@@ -64,7 +66,7 @@ def _method_axis(ax: Axes, names: list[str]) -> None:
 def benchmark(table: pd.DataFrame, points: pd.DataFrame) -> Figure:
     """Where every single unusual point lands, and the mean of a row, which is the AUROC."""
     names = [name for name in available() if name in set(table.detector)]
-    figure, axes = _panels(5.4)
+    figure, axes = _panels(6.4)
     rng = np.random.default_rng(0)
     for ax, dataset in zip(axes, DATASETS, strict=True):
         clean = table[(table.dataset == dataset) & (table.training == Training.CLEAN)].set_index("detector")
@@ -78,18 +80,24 @@ def benchmark(table: pd.DataFrame, points: pd.DataFrame) -> Figure:
             grade = clean.loc[name]
             ax.hlines(row, grade.auroc_low, grade.auroc_high, color=USUAL, lw=2.6, zorder=3)
             ax.vlines(grade.auroc, row - 0.36, row + 0.36, color=INK, lw=2.4, zorder=4)
+            if grade.fits_with_warning:
+                ax.text(-0.03, row, tables.WARNED, va="center", ha="right")
         ax.axvline(0.5, color=MUTED, lw=1, ls=(0, (3, 3)), zorder=1)
         ax.set(xlim=(-0.02, 1.02), xticks=[0, 0.5, 1])
         ax.set_xticklabels(["0", "0.5", "1"])
         _method_axis(ax, names)
         _title(ax, table, dataset)
-    axes[1].set_xlabel("share of usual points that look less strange (0.5 = guessing, 1 = always caught)")
+    figure.supxlabel(
+        "share of usual points that look less strange\n0.5 = guessing, 1 = stranger than every usual point",
+        color=MUTED,
+        fontsize=11,
+    )
     handles = [
-        Line2D([], [], ls="", marker="o", ms=5, color=UNUSUAL, label="one unusual point"),
+        Line2D([], [], ls="", marker="o", ms=5, color=UNUSUAL, label="an unusual point"),
         Line2D([], [], ls="", marker="|", ms=11, mew=2.4, color=INK, label="their mean, the AUROC"),
         Line2D([], [], lw=2.6, color=USUAL, label="its 95 % interval"),
     ]
-    figure.legend(handles=handles, loc="outside lower center", ncols=3)
+    figure.legend(handles=handles, loc="outside upper center", ncols=3, columnspacing=1.2)
     return figure
 
 
@@ -115,16 +123,16 @@ def scaling(table: pd.DataFrame) -> Figure:
         Scaling.NONE: Look("raw units", UNUSUAL, "D"),
     }
     names = [name for name in available() if name in set(table.detector)]
-    figure, axes = _panels(0.9 + 0.33 * len(names))
+    figure, axes = _panels(1.6 + 0.36 * len(names))
     for ax, dataset in zip(axes, DATASETS, strict=True):
         _pairs(ax, table[table.dataset == dataset], names, Factor.SCALING, looks)
         _title(ax, table, dataset)
-    axes[1].set_xlabel("AUROC with 95 % interval (0.5 = guessing, 1 = perfect)")
+    figure.supxlabel("AUROC with 95 % interval (0.5 = guessing, 1 = perfect)", color=MUTED, fontsize=11)
     handles = [
         Line2D([], [], ls="", ms=6, label=look.label, color=look.color, marker=look.marker)
         for look in looks.values()
     ]
-    figure.legend(handles=handles, loc="outside lower center", ncols=2)
+    figure.legend(handles=handles, loc="outside upper center", ncols=2)
     return figure
 
 
@@ -132,7 +140,7 @@ def scaling(table: pd.DataFrame) -> Figure:
 def neighbours(table: pd.DataFrame) -> Figure:
     """AUROC of the two neighbour methods as the number of neighbours grows."""
     table = table.assign(k=table.label.str.extract(r"k=(\d+)", expand=False).astype(int))
-    figure, axes = _panels(3.6)
+    figure, axes = _panels(4.6)
     colors = {Training.CLEAN: USUAL, Training.MIXED: UNUSUAL}
     shapes: dict[str, dict[str, Any]] = {
         "lof": {"marker": "o", "ls": "-"},
@@ -152,15 +160,15 @@ def neighbours(table: pd.DataFrame) -> Figure:
         _title(ax, table, dataset)
         ax.grid(axis="y")
     axes[0].set_ylabel("AUROC")
-    axes[1].set_xlabel("number of neighbours k")
+    figure.supxlabel("number of neighbours k", color=MUTED, fontsize=11)
     words = {
-        Training.CLEAN: "trained on usual points only",
-        Training.MIXED: "unusual points hidden in training",
+        Training.CLEAN: "none hidden",
+        Training.MIXED: "some hidden",
     }
     handles = [
         Line2D([], [], color=colors[t], ms=5, lw=2, label=f"{about(d).title}, {words[t]}", **shapes[d])
         for d in shapes
         for t in colors
     ]
-    figure.legend(handles=handles, loc="outside lower center", ncols=2)
+    figure.legend(handles=handles, loc="outside upper center", ncols=2)
     return figure

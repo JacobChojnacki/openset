@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import wraps
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.figure import Figure
+from PIL import Image
 
 STAGE, PANEL, LINE, FAINT = "#0a0c12", "#12151f", "#2a3042", "#4a546e"
 INK, MUTED = "#f4f6fb", "#a0a8ba"
@@ -25,6 +27,9 @@ STRANGENESS = LinearSegmentedColormap.from_list(
 )
 """Dark blue is the most usual, yellow the strangest. Lightness rises all the way."""
 
+WIDTH = 7.2
+"""Inches. Narrow on purpose: text keeps its size when a phone shrinks the picture."""
+
 SANS = "Schibsted Grotesk"
 SEMIBOLD, HEAVY = f"{SANS} SemiBold", f"{SANS} ExtraBold"
 for _file in sorted((Path(__file__).parent / "fonts").glob("*.ttf")):
@@ -32,12 +37,12 @@ for _file in sorted((Path(__file__).parent / "fonts").glob("*.ttf")):
 
 STYLE: dict[Any, Any] = {
     "font.family": [SANS, "DejaVu Sans"],
-    "font.size": 9,
-    "axes.titlesize": 9,
-    "axes.labelsize": 9,
-    "legend.fontsize": 8.5,
-    "xtick.labelsize": 8,
-    "ytick.labelsize": 8.5,
+    "font.size": 11,
+    "axes.titlesize": 11,
+    "axes.labelsize": 11,
+    "legend.fontsize": 11,
+    "xtick.labelsize": 11,
+    "ytick.labelsize": 11,
     "text.color": INK,
     "axes.titlecolor": INK,
     "axes.titlelocation": "left",
@@ -81,5 +86,10 @@ def styled[**P, R](draw: Callable[P, R]) -> Callable[P, R]:
 
 
 def save(figure: Figure, path: Path) -> None:
-    figure.savefig(path, dpi=200, metadata={"Software": None})
+    """Write a PNG with 256 colours, which looks the same and loads several times faster."""
+    buffer = BytesIO()
+    figure.savefig(buffer, format="png", dpi=200)
     plt.close(figure)
+    with Image.open(buffer) as image:
+        few = image.convert("RGB").quantize(256, method=Image.Quantize.MEDIANCUT, kmeans=2)
+    few.save(path, optimize=True)
