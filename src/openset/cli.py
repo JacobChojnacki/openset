@@ -65,13 +65,13 @@ def run(
 def report(
     results: ResultRoot = Path("results"),
     figures: Annotated[Path, typer.Option(help="Folder for the figures.")] = Path("docs/figures"),
-    readme: Annotated[Path, typer.Option(help="File whose tables are refilled.")] = Path("README.md"),
+    page: Annotated[Path, typer.Option(help="File whose tables are refilled.")] = Path("docs/details.md"),
     films: Annotated[bool, typer.Option(help="Also draw the GIFs, about a minute.")] = True,
 ) -> None:
-    """Redraw the figures and refill the tables in the README from the result tables."""
+    """Redraw the figures and refill the tables in docs/details.md from the result tables."""
     from openset.reporting import write_report
 
-    for path in write_report(results, figures, readme, films):
+    for path in write_report(results, figures, page, films):
         console.print(f"wrote {path}")
 
 

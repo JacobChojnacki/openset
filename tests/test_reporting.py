@@ -1,3 +1,4 @@
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -99,8 +100,25 @@ def test_a_result_with_warnings_is_marked_and_never_bold(shipped):
     assert row.count(tables.WARNED) == 4  # Arrhythmia and Speech
 
 
-def test_the_readme_agrees_with_the_results(tmp_path):
-    readme = shutil.copy(ROOT / "README.md", tmp_path)
-    write_report(ROOT / "results", tmp_path / "figures", Path(readme), films=False)
-    assert Path(readme).read_text(encoding="utf-8") == (ROOT / "README.md").read_text(encoding="utf-8")
+def test_the_details_page_agrees_with_the_results(tmp_path):
+    source = ROOT / "docs" / "details.md"
+    page = shutil.copy(source, tmp_path)
+    write_report(ROOT / "results", tmp_path / "figures", Path(page), films=False)
+    assert Path(page).read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
     assert len(list((tmp_path / "figures").glob("*.png"))) == 4
+
+
+def _anchor(heading):
+    return re.sub(r"[^\w\- ]", "", heading.lower()).strip().replace(" ", "-")
+
+
+@pytest.mark.parametrize("page", ["README.md", "docs/details.md"])
+def test_links_inside_the_repository_lead_somewhere(page):
+    source = ROOT / page
+    for link in re.findall(r"\]\((?!https?:)([^)]+)\)", source.read_text(encoding="utf-8")):
+        path, _, anchor = link.partition("#")
+        target = source.parent / path if path else source
+        assert target.exists(), link
+        if anchor:
+            headings = re.findall(r"^#+ (.+)$", target.read_text(encoding="utf-8"), re.MULTILINE)
+            assert anchor in map(_anchor, headings), link

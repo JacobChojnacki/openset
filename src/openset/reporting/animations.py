@@ -1,4 +1,4 @@
-"""The moving pictures of the README. Every frame is drawn from fitted detectors or result tables."""
+"""The moving pictures of the documentation. Every frame is drawn from fitted detectors or result tables."""
 
 from __future__ import annotations
 

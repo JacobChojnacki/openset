@@ -1,4 +1,4 @@
-"""Turns result tables into the figures, films and tables shown in the README."""
+"""Turns result tables into the figures, films and tables shown in the documentation."""
 
 from pathlib import Path
 
@@ -8,8 +8,8 @@ from openset.reporting import animations, figures, tables
 from openset.reporting.theme import save
 
 
-def write_report(results: Path, figure_dir: Path, readme: Path, films: bool = True) -> list[Path]:
-    """Redraw everything from the CSV files, so the README cannot drift away from the results."""
+def write_report(results: Path, figure_dir: Path, page: Path, films: bool = True) -> list[Path]:
+    """Redraw everything from the CSV files, so the page cannot drift away from the results."""
     figure_dir.mkdir(parents=True, exist_ok=True)
     table = {path.stem: pd.read_csv(path) for path in sorted(results.glob("*.csv"))}
     drawings = {
@@ -30,9 +30,9 @@ def write_report(results: Path, figure_dir: Path, readme: Path, films: bool = Tr
         for name, scene in scenes.items():
             animations.film(scene, figure_dir / name)
 
-    text = readme.read_text(encoding="utf-8")
+    text = page.read_text(encoding="utf-8")
     text = tables.fill(text, "methods", tables.methods())
     text = tables.fill(text, "results", tables.results(table["benchmark"]))
     text = tables.fill(text, "pairs", tables.pairs(table["pairs"]))
-    readme.write_text(text, encoding="utf-8")
-    return [*(figure_dir / name for name in [*drawings, *(scenes if films else ())]), readme]
+    page.write_text(text, encoding="utf-8")
+    return [*(figure_dir / name for name in [*drawings, *(scenes if films else ())]), page]

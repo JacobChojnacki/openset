@@ -1,4 +1,4 @@
-"""Markdown tables that are written into the README between marker comments."""
+"""Markdown tables that are written into docs/details.md between marker comments."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def fill(text: str, name: str, table: str) -> str:
     """Replace what stands between ``<!-- name -->`` and ``<!-- /name -->``."""
     pattern = re.compile(rf"(<!-- {name} -->\n).*?(<!-- /{name} -->)", re.DOTALL)
     if not pattern.search(text):
-        raise ValueError(f"the README has no <!-- {name} --> block")
+        raise ValueError(f"the page has no <!-- {name} --> block")
     return pattern.sub(lambda match: match[1] + table + "\n" + match[2], text)
 
 

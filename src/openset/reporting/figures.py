@@ -1,4 +1,4 @@
-"""The still figures of the README, drawn from result tables."""
+"""The still figures of the documentation, drawn from result tables."""
 
 from __future__ import annotations
 

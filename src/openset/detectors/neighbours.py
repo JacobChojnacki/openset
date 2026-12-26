@@ -19,7 +19,7 @@ from openset.types import Family, Matrix, Vector
         family=Family.NEIGHBOURS,
         idea="Is the point in a sparser spot than its neighbours are?",
         paper="Breunig et al., 2000",
-        url="https://www.dbs.ifi.lmu.de/Publikationen/Papers/LOF.pdf",
+        url="https://doi.org/10.1145/342009.335388",
         since=2024,
     ),
 )
